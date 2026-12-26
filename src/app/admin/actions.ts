@@ -353,6 +353,16 @@ export async function deleteLead(fd: FormData) {
   revalidatePath("/admin/leads");
 }
 
+// ───────── Admission forms ─────────
+
+export async function deleteAdmission(fd: FormData) {
+  await requirePage("admissions");
+  const supabase = await createClient();
+  await supabase.from("admissions").delete().eq("id", String(fd.get("id")));
+  revalidatePath("/admin/admissions");
+  redirect("/admin/admissions");
+}
+
 // ───────── Jobs ─────────
 
 export async function toggleJob(fd: FormData) {

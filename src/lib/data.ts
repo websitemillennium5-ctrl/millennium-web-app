@@ -1,5 +1,6 @@
 import { istDay } from "@/lib/format";
 import { roles, type RoleKey } from "@/lib/airlines";
+import type { Admission } from "@/lib/admissions";
 import type { Profile } from "@/lib/auth";
 import type { BirthdayStudent } from "@/lib/birthdays";
 import type { ChatMessage, ChatMode } from "@/lib/chats";
@@ -97,6 +98,20 @@ export async function getLeads() {
   const supabase = await createClient();
   const { data } = await supabase.from("leads").select("*").order("created_at", { ascending: false }).limit(1000);
   return ((data ?? []) as Lead[]).map((l) => ({ ...l, status: l.status ?? "new" }));
+}
+
+/** Admission forms from the public site, newest first. RLS limits this to staff. */
+export async function getAdmissions() {
+  const supabase = await createClient();
+  const { data } = await supabase.from("admissions").select("*").order("created_at", { ascending: false }).limit(1000);
+  return (data ?? []) as Admission[];
+}
+
+export async function getAdmission(id: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const supabase = await createClient();
+  const { data } = await supabase.from("admissions").select("*").eq("id", id).maybeSingle();
+  return (data as Admission | null) ?? null;
 }
 
 export type ChatSession = {

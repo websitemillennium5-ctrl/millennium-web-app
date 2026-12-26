@@ -20,6 +20,7 @@ const kinds = {
   enquiry: { label: "New enquiry", color: colors.brand, bg: colors.brandSoft },
   applicant: { label: "Job applicant", color: "#8a5a00", bg: "#fdf1d8" },
   student: { label: "Student applying", color: "#1d6b33", bg: "#e3f2e6" },
+  admission: { label: "Admission form", color: "#1d4f8a", bg: "#e3edf8" },
 };
 
 export type FormEmail = {
@@ -37,7 +38,11 @@ export type FormEmail = {
   message?: string | null;
   /** Extra action button, e.g. the job they're applying for. */
   link?: { label: string; href: string } | null;
+  /** Where the admin buttons point (paths on the site); the Leads page unless given. */
+  admin?: { href: string; label: string; all: string; allLabel: string };
 };
+
+const leadsAdmin = { href: "/admin/leads", label: "View in admin", all: "/admin/leads", allLabel: "Open all leads" };
 
 const escape = (value: string) =>
   value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -53,6 +58,7 @@ const button = (href: string, label: string, bg: string, color = "#ffffff", bord
 
 function render(mail: FormEmail) {
   const kind = kinds[mail.kind];
+  const admin = mail.admin ?? leadsAdmin;
   const received = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date());
   const rows = Object.entries(mail.fields).filter(([, v]) => (typeof v === "string" ? v.trim() : v)) as [string, string | { text: string; href: string }][];
 
@@ -61,7 +67,7 @@ function render(mail: FormEmail) {
     mail.phone && button(`https://wa.me/${whatsappNumber(mail.phone)}`, "WhatsApp", colors.whatsapp),
     mail.email && button(`mailto:${mail.email}`, "Email", "#ffffff", colors.ink, colors.line),
     mail.link && button(mail.link.href, `${escape(mail.link.label)} &#8599;`, "#ffffff", colors.ink, colors.line),
-    button(`${SITE_URL}/admin/leads`, "View in admin", colors.brand),
+    button(`${SITE_URL}${admin.href}`, escape(admin.label), colors.brand),
   ].filter(Boolean);
 
   const details = rows
@@ -118,7 +124,7 @@ function render(mail: FormEmail) {
     <tr><td style="padding:16px 28px 28px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${colors.line}"><tr>
         <td style="padding-top:16px;font:13px/1.5 ${font};color:${colors.muted}">Received ${received} IST</td>
-        <td align="right" style="padding-top:16px"><a href="${SITE_URL}/admin/leads" style="font:600 13px/1.5 ${font};color:${colors.brand};text-decoration:none">Open all leads &rarr;</a></td>
+        <td align="right" style="padding-top:16px"><a href="${SITE_URL}${admin.all}" style="font:600 13px/1.5 ${font};color:${colors.brand};text-decoration:none">${escape(admin.allLabel)} &rarr;</a></td>
       </tr></table>
     </td></tr>
 
@@ -141,7 +147,7 @@ function renderText(mail: FormEmail) {
     mail.email && `Email: ${mail.email}`,
     ...lines,
     mail.message && `\nMessage:\n${mail.message}`,
-    `\nAll leads: ${SITE_URL}/admin/leads`,
+    `\n${(mail.admin ?? leadsAdmin).allLabel}: ${SITE_URL}${(mail.admin ?? leadsAdmin).all}`,
   ]
     .filter((l) => typeof l === "string")
     .join("\n");

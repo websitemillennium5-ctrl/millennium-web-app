@@ -1,4 +1,4 @@
-import { BookOpen, Briefcase, Cake, History, Inbox, LayoutDashboard, Megaphone, MessagesSquare, RefreshCw, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, Briefcase, Cake, ClipboardList, History, Inbox, LayoutDashboard, Megaphone, MessagesSquare, RefreshCw, Users, type LucideIcon } from "lucide-react";
 
 /**
  * The sections of the staff portal an admin can switch on or off per staff member (the Staff page itself is
@@ -9,6 +9,7 @@ export const portalPages = [
   { key: "students", href: "/admin/students", label: "Students", icon: Users },
   { key: "birthdays", href: "/admin/birthdays", label: "Birthdays", icon: Cake },
   { key: "leads", href: "/admin/leads", label: "Leads", icon: Inbox },
+  { key: "admissions", href: "/admin/admissions", label: "Admissions", icon: ClipboardList },
   { key: "chats", href: "/admin/chats", label: "Chats", icon: MessagesSquare },
   { key: "announcements", href: "/admin/announcements", label: "Announcements", icon: Megaphone },
   { key: "study", href: "/admin/study", label: "Study material", icon: BookOpen },
