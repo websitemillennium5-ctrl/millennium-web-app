@@ -449,6 +449,19 @@ export async function createStaff(_prev: FormState, fd: FormData): Promise<FormS
   return { ok: `${role === "admin" ? "Admin" : "Staff"} account created. Email: ${email} · Password: ${password}` };
 }
 
+/** Admin "Reset password" on the Staff page: a new generated password for a staff member who is locked out. */
+export async function resetStaffPassword(id: string): Promise<FormState & { password?: string }> {
+  const me = await requireStaff("admin");
+  if (id === me.id) return { error: "Use Forgot password on the sign-in page to change your own." };
+  const { data: target } = await (await createClient()).from("profiles").select("role").eq("id", id).single();
+  if (target?.role !== "staff" && target?.role !== "admin") return { error: "Staff member not found." };
+
+  const password = tempPassword();
+  const { error } = await createAdminClient().auth.admin.updateUserById(id, { password });
+  if (error) return { error: error.message };
+  return { ok: `New password: ${password}`, password };
+}
+
 export async function setStaffRole(fd: FormData) {
   const me = await requireStaff("admin");
   const id = String(fd.get("id"));

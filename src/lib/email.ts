@@ -178,3 +178,54 @@ export async function sendFormEmail(mail: FormEmail & { replyTo?: string | null 
 }
 
 export { render as renderFormEmail };
+
+/**
+ * Whether password-reset links can be emailed. They go to staff and students, so the sender must be on a domain
+ * verified in Resend (RESEND_FROM): the resend.dev test sender only delivers to the Resend account's own inbox.
+ */
+export const canEmailResetLinks = () => !!process.env.RESEND_API_KEY && !!process.env.RESEND_FROM;
+
+/** Emails a "set a new password" link. Never throws; returns whether Resend accepted it. */
+export async function sendPasswordResetEmail({ to, name, link, portal }: { to: string; name: string; link: string; portal: string }) {
+  if (!canEmailResetLinks()) return false;
+  const hello = name ? `Hi ${name},` : "Hi,";
+  const intro = `We received a request to reset the password for your Millennium ${portal} account.`;
+  const outro = "The link works for 1 hour and can be used once. If you didn't ask for this, you can ignore this email: your password stays the same.";
+  const html = `<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Reset your password</title></head>
+<body style="margin:0;padding:0;background:${colors.canvas}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${colors.canvas}">
+<tr><td align="center" style="padding:28px 12px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid ${colors.line};border-radius:18px;overflow:hidden">
+    <tr><td style="background:${colors.brand};padding:16px 28px;font:700 13px/1.2 ${font};letter-spacing:.14em;text-transform:uppercase;color:#ffffff">Millennium<span style="font-weight:400;opacity:.8"> Air Hostess Academy</span></td></tr>
+    <tr><td style="padding:28px">
+      <h1 style="margin:0;font:700 22px/1.3 ${font};color:${colors.ink}">Reset your password</h1>
+      <p style="margin:14px 0 0;font:15px/1.6 ${font};color:${colors.inkSoft}">${escape(hello)}</p>
+      <p style="margin:8px 0 0;font:15px/1.6 ${font};color:${colors.inkSoft}">${escape(intro)}</p>
+      <p style="margin:22px 0"><a href="${escape(link)}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:${colors.brand};color:#ffffff;font:600 15px/1 ${font};text-decoration:none">Set a new password</a></p>
+      <p style="margin:0;font:13px/1.6 ${font};color:${colors.muted}">${escape(outro)}</p>
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body></html>`;
+
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: process.env.RESEND_FROM,
+        to: [to],
+        subject: "Reset your Millennium password",
+        html,
+        text: [hello, "", intro, "", `Set a new password: ${link}`, "", outro].join("\n"),
+      }),
+    });
+    if (!res.ok) console.error("Resend rejected password reset email:", res.status, await res.text());
+    return res.ok;
+  } catch (err) {
+    console.error("Password reset email failed:", err);
+    return false;
+  }
+}

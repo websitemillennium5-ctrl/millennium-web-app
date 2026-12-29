@@ -18,6 +18,8 @@ const columns = [
 ];
 
 const cell = "border-b border-line px-3 py-3 align-middle first:pl-4 last:pr-4";
+// Status stays pinned to the right edge, so it can be changed without scrolling the table sideways on a narrow screen
+const pinned = "sticky right-0 border-l bg-white";
 const none = <span className="text-muted/60">—</span>;
 
 const sourceChip: Record<string, string> = {
@@ -84,7 +86,7 @@ export function LeadTable({ leads, now }: { leads: Lead[]; now: number }) {
         <thead>
           <tr>
             {columns.map((c, i) => (
-              <th key={i} scope="col" className={`${cell} bg-mist/60 py-2.5 text-[10.5px] font-semibold tracking-[0.12em] whitespace-nowrap text-muted uppercase`}>
+              <th key={i} scope="col" className={`${cell} ${i === columns.length - 1 ? `${pinned} bg-linear-to-b from-mist/60 to-mist/60` : "bg-mist/60"} py-2.5 text-[10.5px] font-semibold tracking-[0.12em] whitespace-nowrap text-muted uppercase`}>
                 {c.label}
               </th>
             ))}
@@ -171,7 +173,7 @@ export function LeadTable({ leads, now }: { leads: Lead[]; now: number }) {
                   )}
                 </td>
 
-                <td className={cell}>
+                <td className={`${cell} ${pinned}`}>
                   <LeadStatusSelect key={l.status} id={l.id} status={l.status} />
                 </td>
 

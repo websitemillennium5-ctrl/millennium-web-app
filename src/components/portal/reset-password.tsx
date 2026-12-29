@@ -10,6 +10,17 @@ import { site } from "@/lib/site";
 type Result = (FormState & { password?: string }) | undefined;
 type Student = { full_name: string; email: string | null; phone: string | null; roll_no: string | null };
 
+/** Login message for a staff member after an admin reset their password. */
+function staffLoginMessage(member: Student, password: string, loginUrl: string) {
+  return [
+    `Hi ${member.full_name}, your Millennium staff portal password has been reset.`,
+    "",
+    `Login page: ${loginUrl}`,
+    `Email: ${member.email ?? ""}`,
+    `Password: ${password}`,
+  ].join("\n");
+}
+
 /** Login message for the student: who, where to log in, the credentials and the steps. */
 function loginMessage(student: Student, password: string, loginUrl: string) {
   const loginId = student.roll_no ?? student.email ?? "";
@@ -28,19 +39,28 @@ function loginMessage(student: Student, password: string, loginUrl: string) {
   ].join("\n");
 }
 
-/** Staff "Reset password": generates a new password, then shows a ready-to-send login message to copy or WhatsApp. */
+/**
+ * Staff "Reset password": generates a new password, then shows a ready-to-send login message to copy or WhatsApp.
+ * With `portal="admin"` the account is a staff member's (reset by an admin on the Staff page).
+ */
 export function ResetPassword({
   action,
   student,
+  portal = "student",
 }: {
   action: () => Promise<Result>;
   student: Student;
+  portal?: "student" | "admin";
 }) {
   const [state, formAction] = useActionState<Result>(action, undefined);
   const [copied, setCopied] = useState(false);
 
   // only built after a reset, which happens in the browser, so window is always available here
-  const message = state?.password ? loginMessage(student, state.password, `${site.url}/student/login`) : "";
+  const message = !state?.password
+    ? ""
+    : portal === "admin"
+      ? staffLoginMessage(student, state.password, `${site.url}/admin/login`)
+      : loginMessage(student, state.password, `${site.url}/student/login`);
   const phone = student.phone?.replace(/\D/g, "") ?? "";
   // Indian 10-digit numbers need the country code for wa.me
   const waPhone = phone.length === 10 ? `91${phone}` : phone;
@@ -58,6 +78,37 @@ export function ResetPassword({
     }
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
+  }
+
+  // Staff page: sits in a row of text actions (the form is display:contents), with the result on its own line below
+  if (portal === "admin") {
+    const small = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition";
+    return (
+      <form action={formAction} className="contents">
+        <button className={`${small} text-ink-soft hover:bg-mist hover:text-ink`}>Reset password</button>
+        {message ? (
+          <div role="status" className="order-last flex basis-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-mist/70 py-1.5 pr-1.5 pl-3 text-[13px]">
+            <span className="text-muted">New password</span>
+            <code className="font-mono font-semibold text-ink select-all">{state?.password}</code>
+            <span className="ml-auto flex items-center gap-0.5">
+              <button type="button" onClick={copy} className={`${small} ${copied ? "text-good" : "text-ink-soft hover:bg-white hover:text-ink"}`}>
+                {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                {copied ? "Copied" : "Copy login details"}
+              </button>
+              <a href={`https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer" className={`${small} text-[#128c4a] hover:bg-white`}>
+                <WhatsAppIcon className="size-3.5" /> WhatsApp
+              </a>
+            </span>
+          </div>
+        ) : (
+          state?.error && (
+            <div className="order-last basis-full">
+              <FormMessage state={state} />
+            </div>
+          )
+        )}
+      </form>
+    );
   }
 
   return (

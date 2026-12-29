@@ -10,9 +10,8 @@ import { courses, site, telHref } from "@/lib/site";
 import { FormMessage } from "@/components/portal/form";
 import { GoogleMark } from "@/components/portal/google-mark";
 
-/** `error` is a message carried back from the Google callback (/auth/callback) in the URL. */
-export function LoginForm({ portal, next, error }: { portal: "student" | "admin"; next?: string; error?: string }) {
-  const [state, action] = useActionState(signIn, undefined);
+/** The split-screen frame around the sign-in card; also used by the forgot/reset password pages. */
+export function AuthShell({ portal, children }: { portal: "student" | "admin"; children: React.ReactNode }) {
   const isStudent = portal === "student";
 
   return (
@@ -72,6 +71,28 @@ export function LoginForm({ portal, next, error }: { portal: "student" | "admin"
 
         <div className="relative flex flex-1 items-center justify-center px-4 py-10 sm:px-8">
           <div className="w-full max-w-md rounded-3xl border border-line bg-white p-6 shadow-[0_24px_64px_-32px_rgba(24,24,27,0.25)] sm:p-9">
+            {children}
+          </div>
+        </div>
+
+        <footer className="relative flex flex-col items-center justify-between gap-2 px-5 py-5 text-xs text-muted sm:flex-row sm:px-8 lg:px-12">
+          <span>© {new Date().getFullYear()} {site.name}</span>
+          <span className="inline-flex items-center gap-1.5">
+            <LockKeyhole className="size-3.5" /> Secure, encrypted sign-in
+          </span>
+        </footer>
+      </main>
+    </div>
+  );
+}
+
+/** `error` is a message carried back from the Google callback (/auth/callback) in the URL. */
+export function LoginForm({ portal, next, error }: { portal: "student" | "admin"; next?: string; error?: string }) {
+  const [state, action] = useActionState(signIn, undefined);
+  const isStudent = portal === "student";
+
+  return (
+    <AuthShell portal={portal}>
             <span className="flex size-12 items-center justify-center rounded-2xl bg-[#a7222d]/10 text-[#a7222d]">
               {isStudent ? <UserRound className="size-6" /> : <ShieldCheck className="size-6" />}
             </span>
@@ -100,8 +121,13 @@ export function LoginForm({ portal, next, error }: { portal: "student" | "admin"
                 />
               </IconField>
               <PasswordField />
+              <p className="-mt-2 text-right text-[13px]">
+                <Link href={`/auth/forgot-password?portal=${portal}`} className="font-medium text-[#a7222d] underline-offset-2 hover:underline">
+                  Forgot password?
+                </Link>
+              </p>
               <FormMessage state={state ?? (error ? { error } : undefined)} />
-              <LoginButton />
+              <PrimaryButton pendingLabel="Signing in…">Sign in</PrimaryButton>
             </form>
 
             {isStudent && (
@@ -124,24 +150,14 @@ export function LoginForm({ portal, next, error }: { portal: "student" | "admin"
                 </Link>
               </p>
             )}
-          </div>
-        </div>
-
-        <footer className="relative flex flex-col items-center justify-between gap-2 px-5 py-5 text-xs text-muted sm:flex-row sm:px-8 lg:px-12">
-          <span>© {new Date().getFullYear()} {site.name}</span>
-          <span className="inline-flex items-center gap-1.5">
-            <LockKeyhole className="size-3.5" /> Secure, encrypted sign-in
-          </span>
-        </footer>
-      </main>
-    </div>
+    </AuthShell>
   );
 }
 
-const loginInput =
+export const loginInput =
   "h-12 w-full rounded-xl border border-line bg-white pr-4 pl-11 text-[15px] text-ink outline-none transition placeholder:text-muted/70 focus:border-[#a7222d] focus:ring-4 focus:ring-[#a7222d]/10 autofill:shadow-[inset_0_0_0_1000px_white]";
 
-function IconField({ label, icon: Icon, children, action }: { label: string; icon: typeof Mail; children: React.ReactNode; action?: React.ReactNode }) {
+export function IconField({ label, icon: Icon, children, action }: { label: string; icon: typeof Mail; children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <label className="block">
       <span className="mb-2 block text-[13px] font-medium text-ink-soft">{label}</span>
@@ -154,11 +170,11 @@ function IconField({ label, icon: Icon, children, action }: { label: string; ico
   );
 }
 
-function PasswordField() {
+export function PasswordField({ name = "password", label = "Password", autoComplete = "current-password" }: { name?: string; label?: string; autoComplete?: string }) {
   const [show, setShow] = useState(false);
   return (
     <IconField
-      label="Password"
+      label={label}
       icon={LockKeyhole}
       action={
         <button
@@ -171,7 +187,7 @@ function PasswordField() {
         </button>
       }
     >
-      <input name="password" type={show ? "text" : "password"} autoComplete="current-password" required className={`${loginInput} pr-12`} />
+      <input name={name} type={show ? "text" : "password"} autoComplete={autoComplete} required className={`${loginInput} pr-12`} />
     </IconField>
   );
 }
@@ -190,7 +206,7 @@ function GoogleButton() {
   );
 }
 
-function LoginButton() {
+export function PrimaryButton({ children, pendingLabel }: { children: React.ReactNode; pendingLabel: string }) {
   const { pending } = useFormStatus();
   return (
     <button
@@ -199,7 +215,7 @@ function LoginButton() {
       className="group flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#a7222d] text-[15px] font-semibold text-white shadow-lg shadow-[#a7222d]/25 transition hover:bg-[#861b24] disabled:opacity-70"
     >
       {pending ? <Loader2 className="size-4 animate-spin" /> : null}
-      {pending ? "Signing in…" : "Sign in"}
+      {pending ? pendingLabel : children}
       {!pending && <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />}
     </button>
   );
